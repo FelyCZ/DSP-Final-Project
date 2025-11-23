@@ -132,13 +132,14 @@ class FinalPlot:
             features = self.features
 
         f1 = [f.re_x for f in features]
-        f2 = [f.std_y for f in features]
+        f2 = [f.re_z for f in features]
 
         return (
             np.array(f1) * 100,
-            np.array(f2),
+            np.array(f2) * 100,
             "Relative energy [%] | direction x",
-            "Standard deviation [m s^-2] | direction y"
+            "Relative energy [%] | direction z",
+            # "Standard deviation [m s^-2] | direction y"
         )
 
     def plot_features(self, fig_size: tuple[int, int] = (7, 5)) -> tuple[Figure, plt.Axes]:

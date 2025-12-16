@@ -3,24 +3,25 @@ from itertools import groupby
 import numpy as np
 from matplotlib import pyplot as plt, transforms
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 from matplotlib.patches import Ellipse
+from matplotlib.ticker import FormatStrFormatter
 
 from dsp import AccelerationData, Segment, SegmentMask, Spectrum, Feature, SegmentType
 
-
 def __append_acceleration_data_plots(axs: list[plt.Axes], data: AccelerationData):
-    axs[0].plot(data.t, data.x)
+    axs[0].plot(data.t, data.x, color="#43291f")
     axs[0].set_ylabel("x [m/s^2]")
-    axs[1].plot(data.t, data.y)
+    axs[1].plot(data.t, data.y, color="#43291f")
     axs[1].set_ylabel("y [m/s^2]")
-    axs[2].plot(data.t, data.z)
+    axs[2].plot(data.t, data.z, color="#43291f")
     axs[2].set_ylabel("z [m/s^2]")
-    axs[3].plot(data.t, data.absolute)
-    axs[3].set_ylabel("absolute [m/s^2]")
+    axs[3].plot(data.t, data.absolute, color="#43291f")
+    axs[3].set_ylabel("abs [m/s^2]")
     return axs
 
 
-def plot_acceleration_data(data: AccelerationData, fig_size: tuple[int, int] = (15, 7)) \
+def plot_acceleration_data(data: AccelerationData, fig_size: tuple[int, int] = (7, 6)) \
         -> tuple[Figure, list[plt.Axes]]:
     fig, axs = plt.subplots(4, figsize=fig_size, sharex=True)
     axs = __append_acceleration_data_plots(axs, data)
@@ -33,22 +34,39 @@ def plot_resample_preview(
         orig: AccelerationData,
         res: AccelerationData,
         start: int = 0, length: int = 200) -> tuple[plt.Figure, plt.Axes]:
-    fig, ax = plt.subplots(4, figsize=(20, 8))
+    fig, ax = plt.subplots(3, figsize=(10, 7), sharex=True)
     ratio = orig.size / res.size
     r = length
     s = start
 
-    ax[0].plot(orig.t[int(s * ratio):int((r + s) * ratio)], orig.x[int(s * ratio):int((r + s) * ratio)])
-    ax[0].plot(res.t[s:int((r + s))], res.x[s:int((r + s))], "ko")
+    orig_slice = slice(int(s * ratio), int((r + s) * ratio))
+    res_slice = slice(s, int((r + s)))
 
-    ax[1].plot(orig.t[int(s * ratio):int((r + s) * ratio)], orig.y[int(s * ratio):int((r + s) * ratio)])
-    ax[1].plot(res.t[s:int((r + s))], res.y[s:int((r + s))], "ko")
+    color_line = "gray"
+    color_marker = "#43291f"
 
-    ax[2].plot(orig.t[int(s * ratio):int((r + s) * ratio)], orig.z[int(s * ratio):int((r + s) * ratio)])
-    ax[2].plot(res.t[s:int((r + s))], res.z[s:int((r + s))], "ko")
+    ax[0].plot(orig.t[orig_slice], orig.x[orig_slice], color=color_line)
+    ax[0].plot(res.t[res_slice], res.x[res_slice], "ko", markersize=3, color=color_marker)
+    ax[0].set_ylabel("x [m/s^2]")
 
-    ax[3].plot(orig.t[int(s * ratio):int((r + s) * ratio)], orig.absolute[int(s * ratio):int((r + s) * ratio)])
-    ax[3].plot(res.t[s:int((r + s))], res.absolute[s:int((r + s))], "ko")
+    ax[1].plot(orig.t[orig_slice], orig.y[orig_slice], color=color_line)
+    ax[1].plot(res.t[res_slice], res.y[res_slice], "ko", markersize=3, color=color_marker)
+    ax[1].set_ylabel("y [m/s^2]")
+
+    ax[2].plot(orig.t[orig_slice], orig.z[orig_slice], color=color_line)
+    ax[2].plot(res.t[res_slice], res.z[res_slice], "ko", markersize=3, color=color_marker)
+    ax[2].set_ylabel("z [m/s^2]")
+
+    # ax[3].plot(orig.t[orig_slice], orig.absolute[orig_slice], color=color_line)
+    # ax[3].plot(res.t[res_slice], res.absolute[res_slice], "ko", markersize=3, color=color_marker)
+    # ax[3].set_ylabel("abs [m/s^2]")
+    # ax[3].set_xlabel('t [s]')
+
+    for a in ax:
+        a.yaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+
+    fig.align_ylabels(ax)
+    fig.subplots_adjust(hspace=0.5)
 
     return fig, ax
 
@@ -62,13 +80,13 @@ def plot_segments(segments: list[Segment],
     axs = __append_acceleration_data_plots(axs, data)
 
     # add threshold line to absolute subplot
-    axs[3].axhline(data.segment_threshold(), color='tab:red', linestyle='--',
-                   label=f'threshold={data.segment_threshold():.3f}')
+    axs[3].axhline(data.segment_threshold(), color="#da2c38", linestyle='--',
+                   label=f'threshold={data.segment_threshold():.3f} ~ {data.threshold_percentile:.0f}th perc.')
     axs[3].legend(loc='upper right')
 
     # add mask subplot
-    axs[4].plot(data.t, segments_mask.astype(int), color='tab:green', linewidth=1)
-    axs[4].set_ylabel('is segment')
+    axs[4].plot(data.t, segments_mask.astype(int), color="#87c38f", linewidth=1)
+    axs[4].set_ylabel('segment\nmask')
     axs[4].set_yticks([False, True])
     axs[4].set_xlabel('t [s]')
 
@@ -76,20 +94,25 @@ def plot_segments(segments: list[Segment],
     for idx, segment in enumerate(segments):
         # for x, y, z and absolute subplots
         for i in range(4):
-            axs[i].axvspan(segment.start, segment.end, color='tab:green', alpha=0.15)
+            axs[i].axvspan(segment.start, segment.end, color="#87c38f", alpha=0.15)
 
         # for mask subplot, also add label
-        axs[4].axvspan(segment.start, segment.end, color='tab:green', alpha=0.3)
+        axs[4].axvspan(segment.start, segment.end, color="#87c38f", alpha=0.3)
         axs[4].text((segment.start + segment.end) / 2, axs[4].get_ylim()[1] * 1 / 2, f'{idx}', ha='center', va='center',
                     fontsize=20,
                     color='black', rotation=0,
                     bbox=dict(facecolor='white', alpha=0.8, edgecolor='none', pad=2.0))
 
+    for a in axs:
+        a.yaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+
+    fig.align_ylabels(axs)
+
     return fig, axs
 
 
 def plot_spectra(spectra: list[Spectrum],
-                 fig_size: tuple[int, int] = (5, 3)) -> tuple[Figure, list[plt.Axes]]:
+                 fig_size: tuple[int, int] = (7, 5)) -> tuple[Figure, list[plt.Axes]]:
     fig, axs = plt.subplots(3, figsize=fig_size, sharex=True)
 
     freq: np.ndarray = spectra[0].freq
@@ -102,14 +125,20 @@ def plot_spectra(spectra: list[Spectrum],
         combined_y += spectrum.y
         combined_z += spectrum.z
 
-    axs[0].plot(freq, combined_x)
+    axs[0].plot(freq, combined_x, color="#43291f")
     axs[0].set_ylabel("x")
-    axs[1].plot(freq, combined_y)
+    axs[1].plot(freq, combined_y, color="#43291f")
     axs[1].set_ylabel("y")
-    axs[2].plot(freq, combined_z)
+    axs[2].plot(freq, combined_z, color="#43291f")
     axs[2].set_ylabel("z")
 
     axs[2].set_xlabel('frequency [Hz]')
+
+    for a in axs:
+        a.yaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+
+    fig.align_ylabels(axs)
+    fig.subplots_adjust(hspace=0.5)
 
     return fig, axs
 
@@ -122,9 +151,9 @@ class FinalPlot:
     @staticmethod
     def get_color_by_type(segment_type: SegmentType):
         return {
-            SegmentType.FLAT: "red",
-            SegmentType.DOWN: "green",
-            SegmentType.UP: "cyan"
+            SegmentType.FLAT: "#43291f",
+            SegmentType.DOWN: "#da2c38",
+            SegmentType.UP: "#226f54"
         }[segment_type]
 
     def __selected_features(self, features: list[Feature] = None):
@@ -137,8 +166,8 @@ class FinalPlot:
         return (
             np.array(f1) * 100,
             np.array(f2) * 100,
-            "Relative energy [%] | direction x",
-            "Relative energy [%] | direction z",
+            f"relative energy [%]\ndirection x | <{features[0].f_low}, {features[0].f_high}> Hz",
+            f"relative energy [%]\ndirection z |  <{features[0].f_low}, {features[0].f_high}> Hz",
             # "Standard deviation [m s^-2] | direction y"
         )
 
@@ -152,6 +181,17 @@ class FinalPlot:
         axs.scatter(f1, f2, color=colors, sizes=0.5 * 10 * np.ones(len(f1)), label=labels)
         axs.set_xlabel(f1_label)
         axs.set_ylabel(f2_label)
+
+        legend_elements = [
+            Line2D([0], [0], marker='o', color='w', label='UP',
+                   markerfacecolor=self.get_color_by_type(SegmentType.UP), markersize=8),
+            Line2D([0], [0], marker='o', color='w', label='FLAT',
+                   markerfacecolor=self.get_color_by_type(SegmentType.FLAT), markersize=8),
+            Line2D([0], [0], marker='o', color='w', label='DOWN',
+                   markerfacecolor=self.get_color_by_type(SegmentType.DOWN), markersize=8)
+        ]
+
+        axs.legend(handles=legend_elements, loc='best')
 
         return fig, axs
 

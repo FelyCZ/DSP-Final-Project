@@ -196,7 +196,7 @@ class Spectrum:
         return f"Spectrum(segment={self.segment_type.value}, period={self.period:.2f}s, num_freq={len(self.freq)})"
 
 class Feature:
-    def __init__(self, segment_type: SegmentType, std_x: float, std_y: float, std_z: float, re_x: float, re_y: float, re_z: float):
+    def __init__(self, segment_type: SegmentType, std_x: float, std_y: float, std_z: float, re_x: float, re_y: float, re_z: float, f_low: float, f_high: float):
         self.segment_type = segment_type
         self.std_x = std_x
         self.std_y = std_y
@@ -204,12 +204,16 @@ class Feature:
         self.re_x = re_x
         self.re_y = re_y
         self.re_z = re_z
+        self.f_low = f_low
+        self.f_high = f_high
 
     def __repr__(self):
         return f"Feature(segment={self.segment_type.value}, std_x={self.std_x:.2f}, std_y={self.std_y:.2f}, std_z={self.std_z:.2f}, re_x={self.re_x:.2f}, re_y={self.re_y:.2f}, re_z={self.re_z:.2f})"
 
 class FeatureExtractor:
-    def __init__(self, windows: list[Window]):
+    def __init__(self, windows: list[Window], f_low: float = 8.0, f_high: float = 12.0):
+        self.f_low = f_low
+        self.f_high = f_high
         self.windows: list[Window] = windows
         self.spectra: list[Spectrum] = self.__fft()
         self.features: list[Feature] = self.__extract_features()
@@ -262,17 +266,17 @@ class FeatureExtractor:
             float(np.std(spectrum.z[band]))
         )
 
-    def __extract_features(self, f_low: float = 8.0, f_high: float = 12.0) -> list[Feature]:
+    def __extract_features(self) -> list[Feature]:
         features: list[Feature] = []
 
         for spectrum in self.spectra:
             # boolean mask for the desired band
-            band = (spectrum.freq >= f_low) & (spectrum.freq <= f_high)
+            band = (spectrum.freq >= self.f_low) & (spectrum.freq <= self.f_high)
 
             std_x, std_y, std_z = self.__get_std(spectrum, band)
             re_x, re_y, re_z = self.__get_relative_energies(spectrum, band)
 
-            features.append(Feature(spectrum.segment_type, std_x, std_y, std_z, re_x, re_y, re_z))
+            features.append(Feature(spectrum.segment_type, std_x, std_y, std_z, re_x, re_y, re_z, self.f_low, self.f_high))
 
         return features
 

@@ -82,6 +82,6 @@ if __name__ == "__main__":
     # pprint(extractor.features)
 
     final_plot = FinalPlot(extractor.features)
-    fig, ax = final_plot.plot_features()
+    figure, ax = final_plot.plot_features()
     final_plot.add_confidence_ellipses(ax)
-    fig.show()
+    figure.show()

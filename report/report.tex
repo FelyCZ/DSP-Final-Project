@@ -1,0 +1,421 @@
+% chktex-file 8
+% chktex-file 21
+% chktex-file 36
+% chktex-file 41
+\documentclass[10pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[greek,czech,english]{babel}
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage{url, hyperref}
+\usepackage{geometry}
+
+\usepackage{graphicx, subcaption, wrapfig, setspace, booktabs}
+\usepackage{calc}
+\usepackage{tikz}
+\usepackage{titling}
+\usepackage{pgfplots}
+\usepackage[backend=biber,style=chem-angew,language=czech,autolang=other,urldate=comp,doi=true,dateabbrev=false]{biblatex}
+\usepackage{csquotes}
+\usepackage{multicol,multirow}
+\usepackage[dmyyyy]{datetime}
+
+\usepackage{fancyhdr}
+\usepackage{sectsty}
+\usepackage{lastpage}
+
+\usepackage{chemfig}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\usepackage{xcolor}
+
+%-------------------------------------------------------------------------------
+% GLOBAL SETTINGS
+%-------------------------------------------------------------------------------
+\newcommand{\DocTitle}{Classification of Human Walking Patterns\\ using 3D Accelerometric Signals}
+\newcommand{\DocDate}{\selectlanguage{english}\formatdate{21}{11}{2025}}
+\newcommand{\DocCourse}{Digital Signal Processing}
+
+% Graphics path
+\graphicspath{ {./imgs/} }
+
+% Margins
+\geometry{
+    a4paper,
+    left=20mm,right=20mm,
+    bindingoffset=5mm, 
+    top=40mm,
+    bottom=40mm
+}
+
+% No indents
+\setlength\parindent{0pt}
+\setlength\parskip{8pt}
+
+\onehalfspacing{}
+
+% Date format
+\renewcommand{\dateseparator}{.\ }
+
+% Section title formatting
+\sectionfont{\LARGE\scshape}
+
+% Chemfig
+\setchemfig{atom sep=2.5em}
+\setchemfig{arrow offset=3pt,arrow coeff=0.7}
+
+% SiUnitX
+\sisetup{
+    exponent-product = \cdot,
+    output-decimal-marker = {.},
+    per-mode = reciprocal,
+    range-phrase=--,
+    range-units=single,
+    separate-uncertainty = true,
+}
+\DeclareSIUnit\cal{cal}
+\DeclareSIUnit\mole{mol}
+\DeclareSIUnit\molar{M}
+\DeclareSIUnit\degreeCelsius{\text{\textdegree}C}
+
+% PGFPlots
+\pgfplotsset{compat=1.18}
+\pgfplotscreateplotcyclelist{mycolors}{
+  {blue!90!black, thick},
+  {red!80!black, thick},
+  {teal!90!black, thick},
+  {orange!80!black, thick},
+  {violet!90!black, thick},
+  {brown!70!black, thick}
+}
+
+% Hyperref
+\hypersetup{
+  colorlinks   = true, %Colours links instead of ugly boxes
+  urlcolor     = blue, %Colour for external hyperlinks
+  linkcolor    = black, %Colour of internal links
+  citecolor    = black, %Colour of citations,
+  breaklinks   = true % wrap links on more lines
+}
+
+% Colors in plots
+\definecolor{CustomRed}{HTML}{da2c38} % For 'Downstairs'
+\definecolor{CustomBrown}{HTML}{43291f} % For 'Flat Walking' - Close to a dark brown/olive
+\definecolor{CustomTeal}{HTML}{226f54} % For 'Upstairs' - A strong Cyan/Teal
+
+%-------------------------------------------------------------------------------
+% BIBLIOGRAPHY
+%-------------------------------------------------------------------------------
+\addbibresource{refs.bib}
+
+%-------------------------------------------------------------------------------
+% HEADER & FOOTER
+%-------------------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\setlength\headheight{15pt}
+\fancyhead[L]{Jakub Ferenčík}
+\fancyhead[R]{\textbf{Classification of Human Walking Patterns}}
+\fancyfoot[R]{\thepage~/~\pageref*{LastPage}}
+\renewcommand{\footrulewidth}{0.1pt}
+
+%-------------------------------------------------------------------------------
+% CUSTOM COMMANDS
+%-------------------------------------------------------------------------------
+
+\newcommand{\HRule}[1]{\rule{\linewidth}{#1}}
+
+\newcommand*{\doi}[1]{\href{https://doi.org/\detokenize{#1}}{doi: \detokenize{#1}}} % DOI hyperlink for BibTeX
+
+\newcommand*{\todo}{{\color{red} \textbf{TODO}}}
+
+% Tabular sized column
+\newcolumntype{L}[1]{>{\raggedright\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+
+%-------------------------------------------------------------------------------
+% TITLE PAGE
+%-------------------------------------------------------------------------------
+\title{\DocTitle}
+\author{%
+  \begin{tabular}{c}
+    \textsc{Jakub Ferenčík}
+  \end{tabular}
+}
+\date{\DocDate}
+
+\pretitle{%
+  \begin{center}
+  \vspace{-1.5cm}
+  \large\textsc\DocCourse\\[1.0cm]
+  \HRule{1pt}\\[0.25cm]
+  \LARGE\bfseries
+}
+\posttitle{%
+  \\\HRule{1pt}\par\end{center}\vspace{0.2cm}
+}
+\predate{\vspace*{-0.5cm}\begin{center}\normalsize}
+\postdate{\end{center}\vspace*{0.2cm}\HRule{1pt}}
+
+\begin{document}
+\maketitle
+\noindent
+
+%-------------------------------------------------------------------------------
+% CONTENT
+%-------------------------------------------------------------------------------
+
+\begin{abstract}
+This report presents the analysis and classification of human gait patterns based on 3D accelerometric data.
+ The objective was to distinguish between three distinct locomotive activities: 
+ walking on a flat surface, walking downstairs, and walking upstairs. 
+ The signal was firstly resampled using natural cubic spline to a 100 Hz sampling rate, 
+ followed by automated segmentation based on signal energy and minimal segment length using binary closing
+ and, eventually, selected segments were manually classified. 
+ Subsequently, segments were cut into windows of defined size, after which
+ feature extraction was performed in the selected frequency domain, 
+ specifically analyzing the relative energy in direction \(x\) and \(z\). 
+ The results demonstrate that specific spectral bands contain discriminative 
+ information regarding the impact forces and biomechanics unique to each activity, 
+ allowing for distinct clustering of classes in the feature space.
+\end{abstract}
+
+
+\newpage
+\section{Data Acquisition and Processing}
+
+\subsection{Data Description}
+The dataset consists of elapsed time in and 3-axis acceleration logs (\(t, a_x, a_y, a_z\)) 
+collected with a phone using \emph{phyphox} application. 
+The phone was attached to the body using a waist belt from Shimoda camera bag.
+The~data captures continuous sequences of the target activities at sampling frequency of approximately \qty{212}{\hertz}.
+Given that a linear accelerometer was employed, the data were already devoid of gravitational acceleration.
+
+\subsection{Resampling via Natural Cubic Spline Interpolation}
+To perform Fast Fourier Transform analysis, a uniform sampling interval is required. 
+The resampling to requested target frequency of \(f_s = \qty{100}{\hertz}\) was achieved using Cubic Spline interpolation.
+
+Mathematically, for a set of data points \((t_i, y_i)\), the cubic spline constructs a piecewise polynomial function \(S(t)\)
+such that \(S(t)\) is continuous up to its second derivative and has derivation at the start and the end set to zero.
+This method is superior to linear interpolation for physiological signals as it preserves the curvature 
+and smooth transitions of human motion, preventing the introduction of high-frequency artifacts that 
+could skew the spectral analysis.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.8\textwidth]{resample_preview.png}
+    \caption{Comparison of original data (line) vs.~resampled \qty{100}{\hertz} data (markers).}\label{fig:resample}
+\end{figure}
+
+
+\subsection{Automated Segmentation}
+The dataset was recorded with periods of inactivity (standing as still as possible) between each class of movement.
+To isolate relevant walking segments, an automated segmentation algorithm based on the absolute acceleration magnitude:
+\begin{equation}
+    |a(t)| = \sqrt{a_x(t)^2 + a_y(t)^2 + a_z(t)^2}
+\end{equation}
+Threshold was established at the 80\textsuperscript{th} percentile of the absolute acceleration distribution. 
+Boolean mask was generated where \(|a(t)| > a_\text{threshold}\), followed by binary closing operations to bridge small gaps between steps. 
+Segments shorter than a minimum period \qty{1.5}{\second} were discarded to ensure only sustained walking bouts are included in analysis.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=1\textwidth]{segments.png}
+    \caption{Acceleration signals \(a_x(t), a_y(t), a_z(t)\) and magnitude \(|a(t)|\), aligned with the labeled segment binary mask.}\label{fig:segments}
+\end{figure}
+
+{\singlespacing{}\setlength{\parskip}{0cm}
+Referring to Figure~\ref{fig:segments}, categorised sets of segments were manually defined as follows:
+\begin{itemize}
+  \item \textbf{Flat Walking} segments: 0, 17
+  \item \textbf{Downstairs} segments: 1, 3, 5, 7
+  \item \textbf{Upstairs} segments: 9, 12, 14, 16
+\end{itemize}
+}
+
+\newpage
+
+\subsection{Windowing Strategy}
+Each identified valid segment was further divided into non-overlapping sub-windows of length \(W\); any shorter windows were dropped. 
+The window length \(W\) is chosen based on the typical duration of a human gait cycle (approximately 1 to 2 seconds). 
+
+The idea of windowing is to capture features consistent with one or more full gait cycles. 
+If, for example, the window length is \(W = \qty{2.5}{\second}\), the resulting frequency resolution (\(\Delta f\)) is:
+\begin{equation}
+  \Delta f = \frac{1}{W} = \frac{1}{2.5\,\left[\unit{\second}\right]} = \qty{0.4}{\hertz} 
+\end{equation}
+
+A smaller \(\Delta f\) (achieved by using a longer \(W\)) provides better spectral distinction, 
+but sacrifices temporal localization (i.e., when during the long window the feature occured). 
+The choice of \(W\) represents a trade-off between these two competing factors.
+
+\subsection{Feature Extraction: Relative Spectral Energy}
+For each window, FFT was employed to obtain the amplitude spectrum \(X(f)\). 
+The extracted features chosen were the relative spectral energies in a specific frequency band \(\langle f_\text{low}, f_\text{high}\rangle\) for specific axes.
+
+The energy \(E_\text{band}\) in given band and the total energy \(E_{total}\) were calculated via numerical integration (trapezoidal rule) of the energy spectral density:
+\begin{align}
+    E_\text{band}  &= \int_{f_\text{low}}^{f_\text{high}} |X(f)|^2 \, \text{d}f\\
+    E_\text{total} &= \int_{0}^{f_\text{Nq}} |X(f)|^2 \, \text{d}f
+\end{align}
+where \(f_\text{Nq} = \frac{f_s}{2}\) is Nyquist frequency.
+
+The feature relative energy \(\varepsilon\) is therefore defined as:
+\begin{equation}
+    \varepsilon = \frac{E_\text{band}}{E_\text{total}}
+\end{equation}
+
+\subsection{Software Implementation}
+The entire signal processing pipeline was implemented using the \emph{Python} programming language\autocite{python} within
+a combination of stanalone scripts and \emph{Jupyter Notebook}\autocite{jupyter} environment for interactive development.
+Core numerical computations and efficient array manipulations were handled using the \emph{NumPy}\autocite{numpy} library.
+Advanced signal processing tasks -- specifically the Natural Cubic Spline interpolation 
+for resampling and the Fast Fourier Transform algorithms -- utilized the \emph{SciPy}\autocite{scipy} package.
+Finally, all data visualizations and spectral plots presented in this report were generated using the \emph{Matplotlib}\autocite{matplotlib} library.
+
+\newpage
+
+\section{Parameters Optimization}\label{sec:optimization}
+
+The discriminative power of the extracted features relies heavily on two hyper-parameters: 
+the window length \(W\) and the frequency band \(\langle f_\text{low}, f_\text{high}\rangle\). 
+An inappropriate choice of \(W\) leads to insufficient frequency resolution (if \(W\) is too short) 
+or violation of signal stationarity (if \(W\) is too long).
+Similarly, an incorrect frequency band might capture noise 
+or harmonics common to all activities rather than the discriminative components.
+
+\subsection{Optimization Methodology}
+To identify the optimal configuration, an iterative grid search was performed.
+For the separability measure, a custom cost function \(J\) was defined.
+Let \(C = \{\text{flat}, \text{down}, \text{up}\}\) be the set of classes. For every class \(k \in C\), 
+the centroid \(\boldsymbol{\mu}_k\) (i.e., center of mass) and the cluster spread \(\sigma_k\) (aggregated standard deviation)
+were calculated in the 2D feature space (\(\varepsilon_x, \varepsilon_z\)).
+
+The pairwise separability \(S_{ij}\) between two classes \(i\) and \(j\) is defined 
+as the Euclidean distance between their centroids normalized by the sum of their spreads:
+\begin{equation}
+    S_{ij} = \frac{\| \boldsymbol{\mu}_i - \boldsymbol{\mu}_j \|_2}{\sigma_i + \sigma_j + \epsilon}
+\end{equation}
+where \(\epsilon\) is a small constant to prevent division by zero.
+The total objective function \(J\) to be maximized is the sum of all pairwise separabilities:
+\begin{equation}
+    J = S_{\text{flat, down}} + S_{\text{flat, up}} + S_{\text{down, up}}
+\end{equation}
+
+\subsection{Optimization Results}
+The optimization algorithm evaluated window lengths \(W \in \{1.5, 2.0, 2.5, 3.0\}\,\unit{\second}\). 
+For each window length, a sliding frequency band search was conducted; bandwidth ranging from 
+\qtyrange{4}{10}{\hertz} with a step of \qty{0.5}{\hertz}.
+
+
+The results summarized in Table~\ref{tab:optim_results} indicate a clear trend: increasing the window length improves class separability.
+This suggests that higher frequency resolution is critical for distinguishing the specific harmonics of different walking styles.
+
+\begin{table}[!ht]
+    \centering
+    \caption{Results of the hyper-parameter optimization process.}
+    \label{tab:optim_results}
+    \begin{tabular}{c c c}
+    \toprule
+    \textbf{Window Length} \(W\) [\unit{\second}] & \textbf{Best Freq. Band} [\unit{\hertz}] & \textbf{Separability Score} \(J\) \\
+    \midrule
+    1.5 & 5.0 -- 9.0 & 2.8656 \\
+    2.0 & 9.0 -- 18.0 & 3.3455 \\
+    2.5 & 11.5 -- 19.5 & 4.1400 \\
+    \textbf{3.0} & \textbf{11.0 -- 19.0} & \textbf{4.3971} \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+{\singlespacing{}\setlength{\parskip}{0cm}
+Based on these results, the final system configuration was selected as:
+\begin{itemize}
+    \item Window length: \(W = \qty{3.0}{\second}\)
+    \item Frequency band: \(\langle 11.0; 19.0\rangle\,\unit{\hertz}\)
+\end{itemize}}
+
+\begin{figure}[!htb]
+    \centering
+    
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{optimization/features_w[1.5]_f[5.0-9.0]_sep[2.87].png}
+        \caption{\(W = \qty{1.5}{\second}\), \(f = \langle 5.0; 9.0 \rangle\,\unit{\hertz}\), \(J=2.87\)}
+        \label{fig:opt_w1.5}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{optimization/features_w[2.0]_f[9.0-18.0]_sep[3.35].png}
+        \caption{\(W = \qty{2.0}{\second}\), \(f = \langle 9.0; 18.0 \rangle\,\unit{\hertz}\), \(J=3.35\)}
+        \label{fig:opt_w2.0}
+    \end{subfigure}
+    
+    \vspace{0.5cm} % Vertical space between rows
+    
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{optimization/features_w[2.5]_f[11.5-19.5]_sep[4.14].png}
+        \caption{\(W = \qty{2.5}{\second}\), \(f = \langle 11.5; 19.5 \rangle\,\unit{\hertz}\), \(J=4.14\)}
+        \label{fig:opt_w2.5}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{optimization/features_w[3.0]_f[11.0-19.0]_sep[4.40].png}
+        \caption{\(W = \qty{3.0}{\second}\), \(f = \langle 11.0; 19.0 \rangle\,\unit{\hertz}\), \(J=4.40\)}
+        \label{fig:opt_w3.0}
+    \end{subfigure}
+    \caption{Visual Comparison of Feature Separability across different Window Lengths (\(W\)) and corresponding optimal frequency bands. 
+    The largest ellipses represent the \(1.5\sigma\) confidence boundary for each class.}
+    \label{fig:optimization_comparison}
+\end{figure}
+
+\newpage
+\section{Results and Discussion}
+
+\subsection{Feature Space Analysis}
+Using the optimal parameters derived in Section~\ref{sec:optimization}, 
+the relative spectral energies for all valid windows were extracted and plotted in the 2D feature space.
+Figure~\ref{fig:features} illustrates the distribution of the three classes with 0.5, 1.0, and 1.5\(\sigma\) confidence ellipses.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.85\textwidth]{features.png}
+    \caption{Classification results in 2D feature space (Relative Energy \(x\) vs \(z\)) for the band \qtyrange{11}{19}{\hertz}.}\label{fig:features}
+\end{figure}
+
+{\setlength{\parskip}{0cm}
+The classes formed three distinct, well-separated clusters, 
+validating the hypothesis that gait patterns have unique spectral signatures in the selected band:
+\begin{enumerate}
+    \item \textbf{Downstairs ({\color{CustomRed}scarlet rush})}: Characterized by very high relative energy in the \(z\)-axis
+      (\(\approx 6\text{--}8\%\)). This correlates with the significant vertical impact forces experienced when stepping down.
+    \item \textbf{Flat Walking ({\color{CustomBrown}dark coffee})}: Characterized by the highest relative energy in the \(x\)-axis 
+    (\(\approx 8\text{--}12\%\)) and low \(z\)-axis energy. This reflects the dominant forward 
+    propulsion and efficiency of level walking.
+    \item \textbf{Upstairs ({\color{CustomTeal}turf green})}: Occupies a region of lower relative energy in both axes 
+    (\(x \approx 2\text{--}5\%\), \linebreak \(z \approx 2\text{--}3\%\)) within this specific high-frequency 
+    band (\qtyrange{11}{19}{\hertz}), suggesting the energy for climbing is likely concentrated in 
+    lower harmonics (i.e., cadence) or distributed differently due to the effort against the gravity.
+\end{enumerate}}
+
+\subsection{Error Analysis and Conclusion}
+While the clustering is distinct, potential sources of error in a broader application include:
+\begin{itemize}
+    \item \textbf{Segmentation Artifacts:} The automated segmentation (based on energy threshold) might cut the beginning or end of a walking sequence, introducing windows that do not contain a full gait cycle.
+    \item \textbf{Sensor Placement:} The phone was attached via a waist belt. Looseness or slight shifts in position during the experiment could introduce mechanical noise or alter the axis orientation relative to the body.
+    \item \textbf{Window Stationarity:} A \qty{3.0}{\second} window assumes the walking pace is constant. Sudden changes in pace (e.g., turning on a landing) may blur the spectral features.
+\end{itemize}
+
+In conclusion, the project successfully demonstrated that human walking patterns can be classified using a single 3-axis accelerometer.
+By optimizing the window size and targeting the \(\langle 11.0; 19.0 \rangle\,\unit{\hertz}\) spectral band, a high degree of separability was achieved between walking upstairs, downstairs, and on a flat surface.
+
+
+\printbibliography[title=References]{}
+
+
+
+\end{document}
